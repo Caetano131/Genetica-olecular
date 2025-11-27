@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genética Molecular</title>
+    <meta name="descripson" content="Genetica molecular como fundamento que sustentea vida no nivel mais fundamental">
+    <meta name="keywords" content="Genetica molecular">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Stone, Blue, Teal) -->
+    <!-- Application Structure Plan: Uma estrutura de aplicação de página única (SPA) baseada em abas. Uma barra de navegação superior persistente permite ao utilizador selecionar um tópico central (Princípios, Dogma Central, Transcrição, Tradução, Variação). Clicar numa aba exibe dinamicamente o conteúdo explicativo relevante numa área de conteúdo principal abaixo, ocultando os outros. Esta estrutura foi escolhida pela sua usabilidade, pois reflete um caminho de aprendizagem lógico (dos conceitos básicos ao dogma central, seus processos e implicações), ao mesmo tempo que permite a exploração não linear de tópicos específicos. A secção 'Dogma Central' apresentará um diagrama HTML/CSS interativo como peça central, ligando-se a outras secções. -->
+    <!-- Visualization & Content Choices: 
+        - Informação do Relatório: Princípios Básicos -> Objetivo: Informar -> Método Viz/Apresentação: Cartões HTML estilizados para termos-chave (DNA, RNA, Proteína). -> Interação: Texto estático. -> Justificação: Introdução clara e simples aos conceitos fundamentais.
+        - Informação do Relatório: Dogma Central -> Objetivo: Organizar Processo -> Método Viz/Apresentação: Fluxograma interativo usando divs HTML e Tailwind CSS. -> Interação: Clicar nas etiquetas 'Transcrição' ou 'Tradução' no diagrama irá acionar a navegação principal para mudar para essas respetivas secções (via simulação de clique JS). -> Justificação: Fornece um mapa de alto nível de todos os conceitos e liga-os diretamente às suas explicações detalhadas. (Sem SVG/Mermaid).
+        - Informação do Relatório: Transcrição / Tradução -> Objetivo: Explicar Processo -> Método Viz/Apresentação: Diagramas personalizados e animados construídos com HTML/CSS e controlados por JS. Botões 'Play' irão simular os processos (ex: RNA polimerase a mover-se, cadeia de proteína a crescer). -> Interação: Botões de play/reset controlados pelo utilizador para as animações. -> Justificação: A simulação dinâmica é muito mais eficaz para ensinar um processo biológico complexo do que texto estático. (Sem SVG/Mermaid, Sem Chart.js pois não há dados quantitativos).
+        - Informação do Relatório: Variação Genética -> Objetivo: Comparar/Informar -> Método Viz/Apresentação: Um componente de abas aninhado (HTML/JS) para mostrar diferentes tipos de mutação (Pontual, Inserção, Deleção). Cada aba mostra uma simples comparação HTML/CSS de uma sequência 'normal' vs. 'mutada'. -> Interação: Clicar nas sub-abas para alternar entre os tipos de mutação. -> Justificação: Permite a comparação direta de diferentes conceitos dentro de um espaço único e organizado.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f6; /* stone-50 */
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            transform: translateY(0);
+        }
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .nav-button.active {
+            background-color: #2563eb; /* blue-600 */
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+        .content-section {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .diagram-box {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb; /* gray-200 */
+        }
+        .diagram-arrow {
+            position: relative;
+            width: 100%;
+            height: 2px;
+            background-color: #3b82f6; /* blue-500 */
+        }
+        .diagram-arrow::after {
+            content: '';
+            position: absolute;
+            right: -1px;
+            top: -5px;
+            border-left: 8px solid #3b82f6;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+        .clickable-link {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #1d4ed8; /* blue-700 */
+        }
+        .clickable-link:hover {
+            color: #1e3a8a; /* blue-800 */
+            text-decoration: underline;
+            transform: scale(1.05);
+        }
+        
+        #dna-strand {
+            font-family: 'Courier New', Courier, monospace;
+            letter-spacing: 0.2em;
+            overflow: hidden;
+            white-space: pre;
+            background: #e0f2fe; /* light blue */
+            border: 2px solid #7dd3fc; /* blue */
+            position: relative;
+            height: 5rem;
+        }
+        #rna-polymerase {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: #f43f5e; /* rose-500 */
+            border-radius: 50%;
+            left: 0;
+            top: 50%;
+            transform: translate(0, -50%);
+            transition: left 2s linear;
+            z-index: 10;
+        }
+        #new-rna-strand {
+            position: absolute;
+            height: 1.5rem;
+            background: #22c55e; /* green-500 */
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            transition: width 2s linear;
+            z-index: 5;
+            opacity: 0.7;
+        }
+        
+        #mrna-ribbon {
+            font-family: 'Courier New', Courier, monospace;
+            letter-spacing: 0.3em;
+            background: #fef3c7; /* amber-100 */
+            border: 2px solid #fcd34d; /* amber-300 */
+            padding: 0.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            width: 100%;
+        }
+        #ribosome {
+            position: relative;
+            width: 5.5em; /* Covers 3 chars + padding */
+            height: 4rem;
+            background: #a78bfa; /* violet-400 */
+            border-radius: 1rem;
+            margin-top: -3.5rem;
+            margin-left: 0;
+            transition: margin-left 3s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            z-index: 10;
+        }
+        #protein-chain-container {
+            min-height: 50px;
+        }
+        .amino-acid {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin: 2px;
+            opacity: 0;
+            transform: scale(0);
+            animation: popIn 0.5s forwards;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800">
+
+    <div class="max-w-6xl mx-auto p-4 sm:p-8">
+        
+        <header class="mb-8 pb-4 border-b border-stone-300">
+            <h1 class="text-4xl font-bold text-blue-800 text-center">Genética Molecular</h1>
+            <p class="text-center text-lg text-stone-600 mt-2">Uma visão interativa dos pilares da biologia moderna.</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center gap-2 sm:gap-4 mb-8">
+            <button id="nav-principios" class="nav-button active text-sm sm:text-base font-semibold py-2 px-3 sm:py-3 sm:px-5 rounded-lg bg-white text-blue-700 shadow-sm" data-section="section-principios">Princípios Básicos</button>
+            <button id="nav-dogma" class="nav-button text-sm sm:text-base font-semibold py-2 px-3 sm:py-3 sm:px-5 rounded-lg bg-white text-blue-700 shadow-sm" data-section="section-dogma">Dogma Central</button>
+            <button id="nav-transcricao" class="nav-button text-sm sm:text-base font-semibold py-2 px-3 sm:py-3 sm:px-5 rounded-lg bg-white text-blue-700 shadow-sm" data-section="section-transcricao">Transcrição (DNA → RNA)</button>
+            <button id="nav-traducao" class="nav-button text-sm sm:text-base font-semibold py-2 px-3 sm:py-3 sm:px-5 rounded-lg bg-white text-blue-700 shadow-sm" data-section="section-traducao">Tradução (RNA → Proteína)</button>
+            <button id="nav-variacao" class="nav-button text-sm sm:text-base font-semibold py-2 px-3 sm:py-3 sm:px-5 rounded-lg bg-white text-blue-700 shadow-sm" data-section="section-variacao">Variação Genética</button>
+        </nav>
+
+        <main id="main-content" class="bg-white rounded-xl shadow-lg p-6 sm:p-10 min-h-[500px]">
+
+            <section id="section-principios" class="content-section">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Princípios Básicos</h2>
+                <p class="text-lg text-stone-700 mb-6">
+                    Bem-vindo ao mundo da genética molecular. Esta disciplina explora como a informação que define a vida é armazenada, transmitida e expressa. No centro de tudo estão três moléculas-chave. Explore os cartões abaixo para entender os blocos de construção fundamentais de toda a vida.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="border border-stone-200 rounded-lg p-6 bg-stone-50 shadow-sm">
+                        <h3 class="text-2xl font-semibold text-blue-600 mb-3">DNA (Ácido Desoxirribonucleico)</h3>
+                        <p class="text-stone-600">
+                            A "planta" da vida. O DNA é uma molécula de dupla hélice que armazena toda a informação genética. É composto por quatro bases: Adenina (A), Guanina (G), Citosina (C) e Timina (T). A sequência destas bases forma o código genético.
+                        </p>
+                    </div>
+                    <div class="border border-stone-200 rounded-lg p-6 bg-stone-50 shadow-sm">
+                        <h3 class="text-2xl font-semibold text-teal-600 mb-3">RNA (Ácido Ribonucleico)</h3>
+                        <p class="text-stone-600">
+                            O "mensageiro". O RNA é tipicamente uma molécula de hélice simples. Ele desempenha muitos papéis, mas o principal é transportar a informação do DNA (do núcleo) para os ribossomas (no citoplasma) para construir proteínas. No RNA, a Timina (T) é substituída por Uracilo (U).
+                        </p>
+                    </div>
+                    <div class="border border-stone-200 rounded-lg p-6 bg-stone-50 shadow-sm">
+                        <h3 class="text-2xl font-semibold text-indigo-600 mb-3">Proteína</h3>
+                        <p class="text-stone-600">
+                            A "máquina" de trabalho. As proteínas são cadeias longas de aminoácidos. Elas realizam quase todas as funções na célula: fornecem estrutura, catalisam reações (enzimas), transportam moléculas e muito mais. A sequência de DNA dita a sequência de aminoácidos que forma a proteína.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="section-dogma" class="content-section hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">O Dogma Central da Biologia Molecular</h2>
+                <p class="text-lg text-stone-700 mb-6">
+                    O Dogma Central descreve o fluxo de informação genética dentro de um sistema biológico. Proposto por Francis Crick, ele explica como a informação codificada no DNA é usada para criar as proteínas que realizam o trabalho na célula. O diagrama abaixo ilustra este fluxo. Clique nas etiquetas do processo para explorar cada etapa em detalhe.
+                </p>
+                <div class="w-full max-w-3xl mx-auto p-6 sm:p-10 rounded-lg bg-stone-50 diagram-box min-h-[400px] flex flex-col justify-center items-center">
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
+                        <div class="diagram-box bg-blue-100 text-blue-800 font-bold p-6 rounded-lg text-center w-40">
+                            DNA
+                        </div>
+                        <div class="relative flex flex-col items-center justify-center w-40 px-2 text-center">
+                            <span class="font-semibold text-sm sm:text-base clickable-link" id="diagram-link-transcricao">
+                                TRANSCRIÇÃO
+                            </span>
+                            <div class="diagram-arrow w-full my-2 hidden sm:block"></div>
+                            <div class="diagram-arrow w-2 h-16 bg-blue-500 block sm:hidden" style="writing-mode: vertical-rl;">
+                                <div class="absolute bottom-[-1px] left-1/2 -translate-x-1/2 border-t-8 border-t-blue-500 border-l-6 border-l-transparent border-r-6 border-r-transparent"></div>
+                            </div>
+                        </div>
+                        <div class="diagram-box bg-teal-100 text-teal-800 font-bold p-6 rounded-lg text-center w-40">
+                            RNA
+                        </div>
+                        <div class="relative flex flex-col items-center justify-center w-40 px-2 text-center">
+                            <span class="font-semibold text-sm sm:text-base clickable-link" id="diagram-link-traducao">
+                                TRADUÇÃO
+                            </span>
+                            <div class="diagram-arrow w-full my-2 hidden sm:block"></div>
+                            <div class="diagram-arrow w-2 h-16 bg-blue-500 block sm:hidden" style="writing-mode: vertical-rl;">
+                                 <div class="absolute bottom-[-1px] left-1/2 -translate-x-1/2 border-t-8 border-t-blue-500 border-l-6 border-l-transparent border-r-6 border-r-transparent"></div>
+                            </div>
+                        </div>
+                        <div class="diagram-box bg-indigo-100 text-indigo-800 font-bold p-6 rounded-lg text-center w-40">
+                            PROTEÍNA
+                        </div>
+                    </div>
+                    <div class="flex items-center mt-10">
+                        <div class="font-semibold text-sm sm:text-base text-blue-600 mr-4">REPLICAÇÃO</div>
+                        <div class="diagram-box bg-blue-100 text-blue-800 font-bold p-4 rounded-lg text-center text-sm">
+                            DNA
+                        </div>
+                        <div class="relative w-10 h-10 border-2 border-blue-500 rounded-full border-dashed p-1 ml-2">
+                             <div class="absolute right-[-10px] top-1/2 -translate-y-1/2 w-0 h-0 border-t-6 border-t-transparent border-b-6 border-b-transparent border-l-8 border-l-blue-500"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="section-transcricao" class="content-section hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Transcrição (DNA → RNA)</h2>
+                <p class="text-lg text-stone-700 mb-6">
+                    A transcrição é o processo de criar uma molécula de RNA mensageiro (mRNA) a partir de um molde de DNA. A enzima RNA Polimerase "lê" a fita de DNA e sintetiza uma fita de RNA complementar. Clique em "Iniciar Animação" para ver uma simulação simplificada deste processo.
+                </p>
+                <div class="w-full max-w-3xl mx-auto p-6 rounded-lg bg-stone-50 diagram-box min-h-[300px]">
+                    <div class="mb-4">
+                        <div id="dna-strand" class="rounded-lg p-4 text-lg font-bold text-blue-900">
+                            <div id="rna-polymerase" class="flex items-center justify-center text-white text-xs font-bold">RNA Pol</div>
+                            <div id="new-rna-strand"></div>
+                            <span class="text-gray-400">...</span>G A T T A C A G C T A G C T A G C T...<br>
+                            <span class="text-gray-400">...</span>C T A A T G T C G A T C G A T C G A...
+                        </div>
+                    </div>
+                    <button id="animate-transcription-btn" class="nav-button bg-rose-500 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-rose-600">Iniciar Animação</button>
+                    <button id="reset-transcription-btn" class="nav-button bg-stone-400 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-stone-500 ml-2">Resetar</button>
+                </div>
+            </section>
+
+            <section id="section-traducao" class="content-section hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Tradução (RNA → Proteína)</h2>
+                <p class="text-lg text-stone-700 mb-6">
+                    A tradução é o processo em que o ribossoma "lê" a sequência de códons (grupos de três bases) no mRNA para sintetizar uma proteína. Cada códon corresponde a um aminoácido específico, que é trazido pelo RNA de transferência (tRNA). Clique em "Iniciar Animação" para ver o ribossoma a construir uma cadeia de proteína.
+                </p>
+                <div class="w-full max-w-3xl mx-auto p-6 rounded-lg bg-stone-50 diagram-box min-h-[300px] overflow-x-auto">
+                    <div id="mrna-ribbon" class="rounded-lg mb-10">
+                        AUG GGC UCA AAG UAC CGA UAA...
+                    </div>
+                    <div id="ribosome-wrapper" class="relative w-full h-20">
+                        <div id="ribosome">A-U-G</div>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="font-semibold text-lg text-indigo-700 mb-2">Cadeia de Proteína:</h4>
+                        <div id="protein-chain-container" class="p-4 bg-indigo-50 rounded-lg min-h-[40px]">
+                        </div>
+                    </div>
+                    <button id="animate-translation-btn" class="nav-button bg-violet-500 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-violet-600 mt-4">Iniciar Animação</button>
+                    <button id="reset-translation-btn" class="nav-button bg-stone-400 text-white font-semibold py-2 px-4 rounded-lg shadow-md hover:bg-stone-500 ml-2 mt-4">Resetar</button>
+                </div>
+            </section>
+
+            <section id="section-variacao" class="content-section hidden">
+                <h2 class="text-3xl font-semibold text-blue-700 mb-6">Variação Genética (Mutações)</h2>
+                <p class="text-lg text-stone-700 mb-6">
+                    Variação genética é o conjunto de diferenças herditarias entre individos de uma polulação, causadas por mutações, recominação Genética e reprodução sexuada dessa forma variação genética é a base da evolução e da individualidade. Ela surge principalmente através de mutações — alterações na sequência do DNA. Estas alterações podem ser pequenas (afetando um único gene) ou grandes (afetando cromossomas inteiros). Explore alguns tipos comuns de mutações genéticas abaixo.
+                </p>
+                <div class="w-full">
+                    <div class="flex border-b border-stone-300 mb-6">
+                        <button class="sub-nav-button text-lg font-semibold py-3 px-6 text-stone-500 border-b-4 border-transparent hover:text-stone-800" data-target="tab-pontual">Mutação Pontual</button>
+                        <button class="sub-nav-button text-lg font-semibold py-3 px-6 text-stone-500 border-b-4 border-transparent hover:text-stone-800" data-target="tab-insercao">Inserção</button>
+                        <button class="sub-nav-button text-lg font-semibold py-3 px-6 text-stone-500 border-b-4 border-transparent hover:text-stone-800" data-target="tab-delecao">Deleção</button>
+                    </div>
+
+                    <div id="tab-pontual" class="sub-content-tab p-4 bg-stone-50 rounded-lg">
+                        <h3 class="text-2xl font-semibold text-red-600 mb-3">Mutação Pontual (Substituição)</h3>
+                        <p class="text-stone-700 mb-4">Ocorre quando uma única base de nucleótido é substituída por outra.</p>
+                        <div class="font-mono text-lg p-4 rounded-lg bg-white border border-stone-200">
+                            <p>Normal: ...A T G <span class="text-blue-600 font-bold">C</span> G T A G C...</p>
+                            <p>Mutado: ...A T G <span class="text-red-600 font-bold">G</span> G T A G C...</p>
+                        </div>
+                    </div>
+                    
+                    <div id="tab-insercao" class="sub-content-tab p-4 bg-stone-50 rounded-lg hidden">
+                        <h3 class="text-2xl font-semibold text-red-600 mb-3">Inserção</h3>
+                        <p class="text-stone-700 mb-4">Ocorre quando uma ou mais bases de nucleótidos são adicionadas à sequência de DNA.</p>
+                        <div class="font-mono text-lg p-4 rounded-lg bg-white border border-stone-200">
+                            <p>Normal: ...A T G C G T A G C...</p>
+                            <p>Mutado: ...A T G <span class="text-red-600 font-bold">A A T</span> C G T A G C...</p>
+                        </div>
+                        <p class="text-stone-700 mt-4">Isto pode causar uma "mudança na matriz de leitura" (frameshift), alterando todos os códons seguintes.</p>
+                    </div>
+
+                    <div id="tab-delecao" class="sub-content-tab p-4 bg-stone-50 rounded-lg hidden">
+                        <h3 class="text-2xl font-semibold text-red-600 mb-3">Deleção</h3>
+                        <p class="text-stone-700 mb-4">Ocorre quando uma ou mais bases de nucleótidos são removidas da sequência de DNA.</p>
+                        <div class="font-mono text-lg p-4 rounded-lg bg-white border border-stone-200">
+                            <p>Normal: ...A T G <span class="text-blue-600 font-bold">C G T</span> A G C...</p>
+                            <p>Mutado: ...A T G <span class="text-red-600 font-bold">---</span> A G C...</p>
+                        </div>
+                        <p class="text-stone-700 mt-4">Tal como a inserção, isto também pode causar uma "mudança na matriz de leitura" (frameshift).</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+            
+            function showSection(sectionId) {
+                contentSections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+                const activeSection = document.getElementById(sectionId);
+                if (activeSection) {
+                    activeSection.classList.remove('hidden');
+                }
+                
+                navButtons.forEach(button => {
+                    if (button.getAttribute('data-section') === sectionId) {
+                        button.classList.add('active');
+                    } else {
+                        button.classList.remove('active');
+                    }
+                });
+            }
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const sectionId = button.getAttribute('data-section');
+                    showSection(sectionId);
+                });
+            });
+
+            document.getElementById('diagram-link-transcricao').addEventListener('click', () => {
+                document.getElementById('nav-transcricao').click();
+            });
+            
+            document.getElementById('diagram-link-traducao').addEventListener('click', () => {
+                document.getElementById('nav-traducao').click();
+            });
+
+            showSection('section-principios');
+
+            const subNavButtons = document.querySelectorAll('.sub-nav-button');
+            const subContentTabs = document.querySelectorAll('.sub-content-tab');
+
+            function showSubTab(targetId) {
+                subContentTabs.forEach(tab => {
+                    tab.classList.add('hidden');
+                });
+                const activeTab = document.getElementById(targetId);
+                if (activeTab) {
+                    activeTab.classList.remove('hidden');
+                }
+
+                subNavButtons.forEach(button => {
+                    if (button.getAttribute('data-target') === targetId) {
+                        button.classList.add('border-blue-600', 'text-blue-600');
+                        button.classList.remove('border-transparent', 'text-stone-500');
+                    } else {
+                        button.classList.remove('border-blue-600', 'text-blue-600');
+                        button.classList.add('border-transparent', 'text-stone-500');
+                    }
+                });
+            }
+
+            subNavButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetId = button.getAttribute('data-target');
+                    showSubTab(targetId);
+                });
+            });
+            
+            showSubTab('tab-pontual');
+            
+            const polymerase = document.getElementById('rna-polymerase');
+            const rnaStrand = document.getElementById('new-rna-strand');
+            const animateTranscriptionBtn = document.getElementById('animate-transcription-btn');
+            const resetTranscriptionBtn = document.getElementById('reset-transcription-btn');
+            
+            const resetTranscription = () => {
+                polymerase.style.transition = 'none';
+                rnaStrand.style.transition = 'none';
+                polymerase.style.left = '0%';
+                rnaStrand.style.width = '0%';
+                void polymerase.offsetWidth;
+                polymerase.style.transition = 'left 2s linear';
+                rnaStrand.style.transition = 'width 2s linear';
+            };
+            
+            animateTranscriptionBtn.addEventListener('click', () => {
+                resetTranscription();
+                setTimeout(() => {
+                    polymerase.style.left = 'calc(100% - 50px)';
+                    rnaStrand.style.width = 'calc(100% - 50px)';
+                }, 100);
+            });
+            
+            resetTranscriptionBtn.addEventListener('click', resetTranscription);
+
+            const ribosome = document.getElementById('ribosome');
+            const proteinChainContainer = document.getElementById('protein-chain-container');
+            const animateTranslationBtn = document.getElementById('animate-translation-btn');
+            const resetTranslationBtn = document.getElementById('reset-translation-btn');
+            const codons = ['AUG', 'GGC', 'UCA', 'AAG', 'UAC', 'CGA', 'UAA'];
+            const aminoAcids = ['Met', 'Gly', 'Ser', 'Lys', 'Tyr', 'Arg', 'Stop'];
+            const colors = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#8b5cf6', '#ec4899', '#6b7280'];
+            let translationInterval;
+            
+            const resetTranslation = () => {
+                clearInterval(translationInterval);
+                ribosome.style.transition = 'none';
+                ribosome.style.marginLeft = '0';
+                ribosome.textContent = codons[0];
+                proteinChainContainer.innerHTML = '';
+                void ribosome.offsetWidth;
+                ribosome.style.transition = 'margin-left 3s linear';
+            };
+
+            animateTranslationBtn.addEventListener('click', () => {
+                resetTranslation();
+                let step = 0;
+                
+                const addAminoAcid = (index) => {
+                    if (aminoAcids[index] === 'Stop') {
+                        const stopEl = document.createElement('span');
+                        stopEl.textContent = '[Stop]';
+                        stopEl.className = 'font-semibold text-red-500 p-2';
+                        stopEl.style.animationDelay = `${index * 0.5}s`;
+                        proteinChainContainer.appendChild(stopEl);
+                        return;
+                    }
+                    const aminoEl = document.createElement('div');
+                    aminoEl.className = 'amino-acid';
+                    aminoEl.style.backgroundColor = colors[index % colors.length];
+                    aminoEl.title = aminoAcids[index];
+                    aminoEl.style.animationDelay = `${index * 0.5}s`;
+                    proteinChainContainer.appendChild(aminoEl);
+                };
+
+                addAminoAcid(0);
+                
+                translationInterval = setInterval(() => {
+                    step++;
+                    if (step >= codons.length) {
+                        clearInterval(translationInterval);
+                        return;
+                    }
+                    
+                    const charWidth = 1.2;
+                    ribosome.style.marginLeft = `calc(${step * 3 * charWidth}em + ${step * charWidth}em)`;
+                    ribosome.textContent = codons[step];
+                    addAminoAcid(step);
+                    
+                    if (codons[step] === 'UAA') {
+                        clearInterval(translationInterval);
+                    }
+                }, 3000); 
+            });
+            
+            resetTranslationBtn.addEventListener('click', resetTranslation);
+
+        });
+    </script>
+</body>
+</html>
